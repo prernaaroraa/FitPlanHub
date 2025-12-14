@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xmlns:jee="http://www.springframework.org/schema/jee"
+       xmlns:tx="http://www.springframework.org/schema/tx"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+          http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+          http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd
+          http://www.springframework.org/schema/mvc http://www.springframework.org/schema/mvc/spring-mvc.xsd
+          http://www.springframework.org/schema/jee http://www.springframework.org/schema/jee/spring-jee.xsd
+          http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
+
+<mvc:annotation-driven/>
+  <context:component-scan base-package="com.hub"/>
+  
+ <mvc:resources location="/resources/images/" mapping="images/**"></mvc:resources>
+<mvc:resources location="/resources/css/" mapping="css/**"></mvc:resources>
+<mvc:resources location="/resources/js/" mapping="js/**"></mvc:resources>
+  
+
+  <!-- ViewResolver for JSPs under /views -->
+  <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+    <property name="prefix" value="/views/"/>
+    <property name="suffix" value=".jsp"/>
+  </bean>
+
+<bean class="org.springframework.web.multipart.commons.CommonsMultipartResolver"
+name="multipartResolver">
+    	<property name="maxUploadSize" value="10000000"></property>
+</bean> 
+
+  <!-- DataSource (MySQL) -->
+<bean class="org.springframework.jdbc.datasource.DriverManagerDataSource" name="ds">
+	 <property name="driverClassName">
+	 	<value>
+	 		com.mysql.cj.jdbc.Driver
+	 	</value>
+	 </property>
+	 
+	 <property name="url">
+	 	<value>
+	 		jdbc:mysql://localhost:3306/fitplanhub
+	 	</value>
+	 </property>
+	 
+	 <property name="username"><value>root</value></property>
+	 <property name="password"><value>root</value></property> 
+</bean>
+
+  <!-- JdbcTemplate -->
+  <bean id="jdbcTemplate" class="org.springframework.jdbc.core.JdbcTemplate">
+    <property name="dataSource" ref="dataSource"/>
+  </bean>
+
+  <!-- Transaction management -->
+  <bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+    <property name="dataSource" ref="dataSource"/>
+  </bean>
+  <tx:annotation-driven transaction-manager="transactionManager"/>
+
+  <!-- Mail sender (SMTP) -->
+  <bean id="mailSender" class="org.springframework.mail.javamail.JavaMailSenderImpl">
+    <property name="host" value="smtp.gmail.com"/>
+    <property name="port" value="587"/>
+    <property name="username" value="your-email@gmail.com"/>
+    <property name="password" value="your-app-password"/>
+    <property name="javaMailProperties">
+      <props>
+        <prop key="mail.transport.protocol">smtp</prop>
+        <prop key="mail.smtp.auth">true</prop>
+        <prop key="mail.smtp.starttls.enable">true</prop>
+        <prop key="mail.debug">false</prop>
+      </props>
+    </property>
+  </bean>
+
+  <!-- OTP service -->
+  <bean id="otpService" class="com.fitplanhub.service.OtpService">
+    <property name="expirySeconds" value="300"/>
+  </bean>
+
+  <!-- Auth service (password hashing + token/OTP) -->
+  <bean id="authService" class="com.fitplanhub.service.AuthService">
+    <property name="userDao" ref="userDaoImpl"/>
+    <property name="otpService" ref="otpService"/>
+    <property name="mailSender" ref="mailSender"/>
+  </bean>
+
+  <!-- Beans for DAOs (component-scanned @Component also works, but explicit beans shown) -->
+  <bean id="userDaoImpl" class="com.fitplanhub.daoImpl.UserDaoImpl">
+    <property name="jdbcTemplate" ref="jdbcTemplate"/>
+  </bean>
+  <bean id="trainerDaoImpl" class="com.fitplanhub.daoImpl.TrainerDaoImpl">
+    <property name="jdbcTemplate" ref="jdbcTemplate"/>
+  </bean>
+  <bean id="planDaoImpl" class="com.fitplanhub.daoImpl.PlanDaoImpl">
+    <property name="jdbcTemplate" ref="jdbcTemplate"/>
+  </bean>
+  <bean id="subscriptionDaoImpl" class="com.fitplanhub.daoImpl.SubscriptionDaoImpl">
+    <property name="jdbcTemplate" ref="jdbcTemplate"/>
+  </bean>
+  <bean id="followDaoImpl" class="com.fitplanhub.daoImpl.FollowDaoImpl">
+    <property name="jdbcTemplate" ref="jdbcTemplate"/>
+  </bean>
+
+  <!-- Page landing mappings via Controller (optional simple view-controller) -->
+  <mvc:view-controller path="/" view-name="landing"/>
+  <mvc:view-controller path="/login" view-name="login"/>
+  <mvc:view-controller path="/signup" view-name="signup"/>
+  <mvc:view-controller path="/trainer-dashboard" view-name="trainer-dashboard"/>
+  <mvc:view-controller path="/feed" view-name="feed"/>
+  <mvc:view-controller path="/trainer-profile" view-name="trainer-profile"/>
+  <mvc:view-controller path="/plan" view-name="plan"/>
+
+</beans>
